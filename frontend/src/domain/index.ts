@@ -16,6 +16,7 @@ import * as marker from './marker'
 import * as photo_album from './photo_album'
 import * as report from './report'
 import * as offline_cache from './offline_cache'
+import * as stage_review from './stage_review'
 
 const DOMAINS = {
   plot,
@@ -36,6 +37,7 @@ const DOMAINS = {
   photo_album,
   report,
   offline_cache,
+  stage_review,
 }
 
 export function domainFor(key: string) {

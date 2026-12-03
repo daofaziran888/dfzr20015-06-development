@@ -253,3 +253,22 @@ h2 {
 }
 .status-legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 10px; font-size: 12px; color: var(--muted); }
 .legend-item { background: #eef2f7; border-radius: 999px; padding: 2px 10px; }
+
+/* 阶段复核入口横幅（田间巡检 / 生长监测工作台） */
+.review-entry-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: linear-gradient(90deg, #173c32, #1f6f57);
+  color: #eaf4ec;
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin: 4px 0 14px;
+  text-decoration: none;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.review-entry-banner strong { color: #ffe9b8; margin-right: 8px; }
+.review-entry-cta { white-space: nowrap; font-weight: 700; color: #dce9cc; }

@@ -12,9 +12,11 @@
 ```text
 .
 ├── frontend/                 Vue 3 + Vite + TypeScript 前端（唯一运行单元）
-│   ├── src/views/WorkbenchView.vue|tsx  全部模块共享工作台
-│   ├── src/domain/           每个模块独立数据计算与状态逻辑
+│   ├── src/views/WorkbenchView.vue|tsx  全部通用模块共享工作台
+│   ├── src/views/StageReviewView.vue     阶段复核专用工作台（/stage_review）
+│   ├── src/domain/           每个模块独立数据计算与状态逻辑（含 stage_review.ts）
 │   ├── src/api/local-service.ts   本地数据服务：列表、筛选、动作流转、导出
+│   ├── src/api/stage-review-service.ts  阶段复核编排：结论 / 确认回执 / 新评估 / 撤销 / 待重评
 │   ├── src/data/             模块元数据 / 示例数据 / localStorage 持久化
 │   └── vite.config.ts        dev server 配置（open: false，无 /api 代理）
 ├── .gitignore
@@ -60,6 +62,38 @@ npm run build
 | 影像相册 | `photo_album` | 照片记录 | 拍摄时间、拍摄地点、影像描述 |
 | 总结报告 | `report` | 巡检报告 | 报告周期、覆盖地块、问题汇总 |
 | 离线缓存 | `offline_cache` | 缓存数据 | 数据模块、缓存时间、数据大小 |
+| 阶段复核 | `stage_review` | 复核结论 | 地块+茬次、株高叶数依据、认定阶段、签认人、待纠正/待重评 |
+
+## 阶段复核（阶段判定）
+
+手机上的长势评分按作物阶段适用不同评分标准；同一秧田多笔记录阶段登记不一致时，需要新增的**阶段复核**入口把
+生长监测的 `株高厘米 / 叶片数量` 与巡检员登记的 `作物阶段` 对应起来，出具阶段复核结论。
+
+- 入口：左侧导航「阶段复核」（路由 `/stage_review`，专用视图 `src/views/StageReviewView.vue`）；
+  「田间巡检」「生长监测」工作台顶部也有复核入口横幅。
+- 纯领域规则：`src/domain/stage_review.ts`（同名 hyphen 别名 `src/domain/stage-review.ts`，
+  统一出口 `src/services/stage-review.ts`）；落盘编排：`src/api/stage-review-service.ts`；
+  工作流文档持久化在 localStorage `field-patrol:stage-review:v1`，来源仍读写
+  `field-patrol:entries` 的 `growth` / `inspection` 模块。
+- 规则口径：
+  1. 只有**同地块同茬**（`地块编号 + 作物茬次`）的测量能进入一次复核，跨范围直接报错；
+  2. **已撤回**测量只在来源清单中可查（含原始登记编号 / 负责人 / 备注），不参与结论计算、不改写有效结论；
+  3. **阶段缺失**测量显示「待确认·阶段缺失」，不借用同地块另一笔的阶段自动合格，补登后才进入复核；
+  4. 结论与新评估都快照具体使用的株高、叶片数（`inputs` / `inputSnapshots`）；
+  5. 纠正获复核签认且原评分已有有效回执（`confirmations` 台账 + 回执号）→ 出具新评估并以
+     `derivedFromInspectionId/Code` 追到原评分；旧请求无有效结果（断线 / 无回执）→ 不阻塞，
+     继续办理「待纠正」；确认以 `requestId` 幂等，重开后凭台账辨认已完成的是哪次评分；
+  6. 复核证实历史巡检误用**另一茬评分标准**（如 `STD-RICE-2025-LATE`）时，负责人可单独
+     `revokeScoreAdoption` 撤销该评分采用资格，并为同一标准批次的样点生成 `待重评` 任务；
+     已确认且采用正确标准的记录保持「有效」并可继续使用。
+- 示例场景已播种在 `PLOT-A01 / 2026早稻`：`GROW-0006`（32cm/5叶，登记拔节期，对应 `INSP-0006`
+  拔节评分「差」，确认请求断线无回执）、`GROW-0007`（31cm/5叶分蘖期，复核员陈岚签认，
+  标原登记为待纠正）、`GROW-0008`（24cm/4叶，阶段缺失的第三笔，仍待补）、`GROW-0009`（已撤回）、
+  `GROW-0010/0011` + `INSP-0007/0008`（误用 2025 晚稻标准）、`GROW-0012` + `INSP-0009`
+  （2026 早稻正确标准，继续可用）。页面「重置演示场景」可回到初始冲突状态。
+- 验收测试：`src/__tests__/stage-review.test.ts`（领域 + 服务 20 例）、
+  `stage-review-view.test.ts`（组件走查 2 例）、`stage-review-compat.test.ts`（导入出口 4 例）、
+  `app-routing.test.ts`（路由与入口接线 2 例）。
 
 ## 约定
 

@@ -15,6 +15,19 @@
       </div>
     </header>
 
+    <RouterLink
+      v-if="meta.key === 'inspection' || meta.key === 'growth'"
+      class="review-entry-banner"
+      to="/stage_review"
+      data-testid="stage-review-entry"
+    >
+      <span>
+        <strong>阶段复核入口</strong>
+        ：株高、叶片数与巡检登记阶段不一致时，进入阶段判定，出具复核结论并办理待纠正 / 新评估 / 跨茬标准撤销。
+      </span>
+      <span class="review-entry-cta">进入阶段复核 →</span>
+    </RouterLink>
+
     <div class="stat-row">
       <article v-for="item in stats" :key="item.label" class="stat-card">
         <span class="stat-label">{{ item.label }}</span>
